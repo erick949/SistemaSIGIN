@@ -1,0 +1,50 @@
+/* Tokens de diseño — SIGIN
+   Paleta inspirada en la maquetación original: verde invernadero profundo,
+   acento oliva/lima, fondo cálido tipo papel, y un toque terracota para alertas. */
+:root {
+  /* Color */
+  --color-bg: #f5f2ea;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef0e4;
+  --color-sidebar: #16302a;
+  --color-sidebar-hover: #1f4136;
+  --color-sidebar-active: #2c4a3d;
+  --color-sidebar-text: #cfd9cd;
+  --color-accent: #8aa63c;
+  --color-accent-light: #b7ce6e;
+  --color-accent-dark: #5c7a2f;
+  --color-text: #1f2a24;
+  --color-text-muted: #6f7c72;
+  --color-text-inverse: #f5f2ea;
+  --color-border: #e3e0d2;
+  --color-warning: #d9a441;
+  --color-warning-bg: #fbf1de;
+  --color-danger: #c1603a;
+  --color-danger-bg: #fbe9e1;
+  --color-success: #4c8c5b;
+  --color-success-bg: #e7f1e5;
+
+  /* Tipografía */
+  --font-display: 'Fraunces', 'Georgia', serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Espaciado */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Bordes / sombras */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(22, 48, 42, 0.06);
+  --shadow-md: 0 4px 16px rgba(22, 48, 42, 0.08);
+  --shadow-lg: 0 12px 32px rgba(22, 48, 42, 0.14);
+
+  --sidebar-width: 240px;
+}
