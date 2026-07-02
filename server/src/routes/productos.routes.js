@@ -25,7 +25,7 @@ export default async function productosRoutes(fastify) {
         params.push(Number(offset));
       }
     }
-    return db.prepare(sql).all(...params);
+    return db.prepare(sql).all(params);
   });
 
   // GET /productos/stock-bajo/?umbral=
@@ -42,13 +42,13 @@ export default async function productosRoutes(fastify) {
 
   // GET /productos/categorias/
   fastify.get('/productos/categorias/', { preHandler: fastify.authenticate }, async () => {
-    const filas = db.prepare('SELECT DISTINCT categoria FROM productos WHERE activo = 1 ORDER BY categoria').all();
+    const filas = await db.prepare('SELECT DISTINCT categoria FROM productos WHERE activo = 1 ORDER BY categoria').all();
     return filas.map((f) => f.categoria);
   });
 
   // GET /productos/:id/
   fastify.get('/productos/:id/', { preHandler: fastify.authenticate }, async (request, reply) => {
-    const producto = db.prepare('SELECT * FROM productos WHERE id_producto = ?').get(request.params.id);
+    const producto = await db.prepare('SELECT * FROM productos WHERE id_producto = ?').get(request.params.id);
     if (!producto) return reply.code(404).send({ detail: 'Producto no encontrado.' });
     return producto;
   });
@@ -63,7 +63,7 @@ export default async function productosRoutes(fastify) {
       if (!nombre || !categoria || precio == null) {
         return reply.code(400).send({ detail: 'Nombre, categoría y precio son obligatorios.' });
       }
-      const info = db
+      const info = await db
         .prepare(
           `INSERT INTO productos (nombre, categoria, precio, stock, umbral_stock, descripcion, imagen_url, fecha_caducidad)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
@@ -78,7 +78,7 @@ export default async function productosRoutes(fastify) {
           imagen_url || null,
           fecha_caducidad || null
         );
-      const producto = db.prepare('SELECT * FROM productos WHERE id_producto = ?').get(info.lastInsertRowid);
+      const producto = await db.prepare('SELECT * FROM productos WHERE id_producto = ?').get(info.lastInsertRowid);
       return reply.code(201).send(producto);
     }
   );
@@ -89,12 +89,12 @@ export default async function productosRoutes(fastify) {
     { preHandler: [fastify.authenticate, puedeEscribir] },
     async (request, reply) => {
       const { id } = request.params;
-      const existente = db.prepare('SELECT * FROM productos WHERE id_producto = ?').get(id);
+      const existente = await db.prepare('SELECT * FROM productos WHERE id_producto = ?').get(id);
       if (!existente) return reply.code(404).send({ detail: 'Producto no encontrado.' });
 
       const { nombre, categoria, precio, stock, umbral_stock, descripcion, imagen_url, fecha_caducidad } =
         request.body || {};
-      db.prepare(
+      await db.prepare(
         `UPDATE productos SET
            nombre = COALESCE(?, nombre),
            categoria = COALESCE(?, categoria),
@@ -116,7 +116,7 @@ export default async function productosRoutes(fastify) {
         fecha_caducidad,
         id
       );
-      return db.prepare('SELECT * FROM productos WHERE id_producto = ?').get(id);
+      return await db.prepare('SELECT * FROM productos WHERE id_producto = ?').get(id);
     }
   );
 
@@ -125,7 +125,7 @@ export default async function productosRoutes(fastify) {
     '/productos/:id/',
     { preHandler: [fastify.authenticate, puedeEscribir] },
     async (request, reply) => {
-      const resultado = db.prepare('UPDATE productos SET activo = 0 WHERE id_producto = ?').run(request.params.id);
+      const resultado = await db.prepare('UPDATE productos SET activo = 0 WHERE id_producto = ?').run(request.params.id);
       if (resultado.changes === 0) return reply.code(404).send({ detail: 'Producto no encontrado.' });
       return reply.code(204).send();
     }

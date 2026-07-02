@@ -28,7 +28,7 @@ export default async function usuariosRoutes(fastify) {
     if (!correo || !password) {
       return reply.code(400).send({ detail: 'Correo y contraseña son obligatorios.' });
     }
-    const usuario = db.prepare('SELECT * FROM usuarios WHERE correo = ?').get(correo);
+    const usuario = await db.prepare('SELECT * FROM usuarios WHERE correo = ?').get(correo);
     if (!usuario || !verifyPassword(password, usuario.password_hash)) {
       return reply.code(401).send({ detail: 'Correo o contraseña incorrectos.' });
     }
@@ -42,7 +42,7 @@ export default async function usuariosRoutes(fastify) {
     try {
       const decoded = fastify.jwt.verify(refresh);
       if (decoded.type !== 'refresh') throw new Error('tipo inválido');
-      const usuario = db.prepare('SELECT * FROM usuarios WHERE id_usuario = ?').get(decoded.sub);
+      const usuario = await db.prepare('SELECT * FROM usuarios WHERE id_usuario = ?').get(decoded.sub);
       if (!usuario) return reply.code(401).send({ detail: 'Usuario no encontrado.' });
       const access = fastify.jwt.sign(
         { sub: usuario.id_usuario, rol: usuario.rol, type: 'access' },
@@ -60,13 +60,13 @@ export default async function usuariosRoutes(fastify) {
     if (!nombre || !correo || !password) {
       return reply.code(400).send({ detail: 'Nombre, correo y contraseña son obligatorios.' });
     }
-    const existente = db.prepare('SELECT id_usuario FROM usuarios WHERE correo = ?').get(correo);
+    const existente = await db.prepare('SELECT id_usuario FROM usuarios WHERE correo = ?').get(correo);
     if (existente) return reply.code(409).send({ detail: 'Ya existe una cuenta con ese correo.' });
 
-    const info = db
+    const info = await db
       .prepare('INSERT INTO usuarios (nombre, correo, password_hash, telefono, rol) VALUES (?, ?, ?, ?, ?)')
       .run(nombre, correo, hashPassword(password), telefono || null, 'Cliente');
-    const usuario = db.prepare('SELECT * FROM usuarios WHERE id_usuario = ?').get(info.lastInsertRowid);
+    const usuario = await db.prepare('SELECT * FROM usuarios WHERE id_usuario = ?').get(info.lastInsertRowid);
     return reply.code(201).send(perfilPublico(usuario));
   });
 
@@ -78,12 +78,12 @@ export default async function usuariosRoutes(fastify) {
   // POST /usuarios/password/recuperar/
   fastify.post('/usuarios/password/recuperar/', async (request, reply) => {
     const { correo } = request.body || {};
-    const usuario = db.prepare('SELECT id_usuario FROM usuarios WHERE correo = ?').get(correo);
+    const usuario = await db.prepare('SELECT id_usuario FROM usuarios WHERE correo = ?').get(correo);
     // Respuesta genérica siempre, para no revelar si el correo existe.
     if (usuario) {
       const token = crypto.randomBytes(24).toString('hex');
-      const expira = new Date(Date.now() + 1000 * 60 * 30).toISOString(); // 30 min
-      db.prepare('INSERT INTO password_resets (id_usuario, token, expira) VALUES (?, ?, ?)').run(
+      const expira = new Date(Date.now() + 1000 * 60 * 30).toISOString().slice(0, 19).replace('T', ' '); // 30 min, formato DATETIME de MySQL
+      await db.prepare('INSERT INTO password_resets (id_usuario, token, expira) VALUES (?, ?, ?)').run(
         usuario.id_usuario,
         token,
         expira
@@ -119,7 +119,7 @@ export default async function usuariosRoutes(fastify) {
           params.push(Number(offset));
         }
       }
-      return db.prepare(sql).all(...params);
+      return db.prepare(sql).all(params);
     }
   );
 
@@ -134,13 +134,13 @@ export default async function usuariosRoutes(fastify) {
       if (rol && !ROLES.includes(rol)) {
         return reply.code(400).send({ detail: `Rol inválido. Usa uno de: ${ROLES.join(', ')}` });
       }
-      const existente = db.prepare('SELECT id_usuario FROM usuarios WHERE correo = ?').get(correo);
+      const existente = await db.prepare('SELECT id_usuario FROM usuarios WHERE correo = ?').get(correo);
       if (existente) return reply.code(409).send({ detail: 'Ya existe una cuenta con ese correo.' });
 
-      const info = db
+      const info = await db
         .prepare('INSERT INTO usuarios (nombre, correo, password_hash, telefono, rol) VALUES (?, ?, ?, ?, ?)')
         .run(nombre, correo, hashPassword(password), telefono || null, rol || 'Empleado');
-      const usuario = db.prepare('SELECT * FROM usuarios WHERE id_usuario = ?').get(info.lastInsertRowid);
+      const usuario = await db.prepare('SELECT * FROM usuarios WHERE id_usuario = ?').get(info.lastInsertRowid);
       return reply.code(201).send(perfilPublico(usuario));
     }
   );
@@ -150,14 +150,14 @@ export default async function usuariosRoutes(fastify) {
     { preHandler: [fastify.authenticate, fastify.requireRoles('Administrador')] },
     async (request, reply) => {
       const { id } = request.params;
-      const usuario = db.prepare('SELECT * FROM usuarios WHERE id_usuario = ?').get(id);
+      const usuario = await db.prepare('SELECT * FROM usuarios WHERE id_usuario = ?').get(id);
       if (!usuario) return reply.code(404).send({ detail: 'Usuario no encontrado.' });
 
       const { nombre, correo, telefono, rol, password } = request.body || {};
       if (rol && !ROLES.includes(rol)) {
         return reply.code(400).send({ detail: `Rol inválido. Usa uno de: ${ROLES.join(', ')}` });
       }
-      db.prepare(
+      await db.prepare(
         `UPDATE usuarios SET
            nombre = COALESCE(?, nombre),
            correo = COALESCE(?, correo),
@@ -167,7 +167,7 @@ export default async function usuariosRoutes(fastify) {
          WHERE id_usuario = ?`
       ).run(nombre, correo, telefono, rol, password ? hashPassword(password) : null, id);
 
-      const actualizado = db.prepare('SELECT * FROM usuarios WHERE id_usuario = ?').get(id);
+      const actualizado = await db.prepare('SELECT * FROM usuarios WHERE id_usuario = ?').get(id);
       return perfilPublico(actualizado);
     }
   );
@@ -177,7 +177,7 @@ export default async function usuariosRoutes(fastify) {
     { preHandler: [fastify.authenticate, fastify.requireRoles('Administrador')] },
     async (request, reply) => {
       const { id } = request.params;
-      const resultado = db.prepare('DELETE FROM usuarios WHERE id_usuario = ?').run(id);
+      const resultado = await db.prepare('DELETE FROM usuarios WHERE id_usuario = ?').run(id);
       if (resultado.changes === 0) return reply.code(404).send({ detail: 'Usuario no encontrado.' });
       return reply.code(204).send();
     }

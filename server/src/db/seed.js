@@ -9,25 +9,27 @@ const adminCorreo = process.env.SEED_ADMIN_CORREO || 'admin@sigin.com';
 const adminNombre = process.env.SEED_ADMIN_NOMBRE || 'Administrador SIGIN';
 const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin123!';
 
-const yaExisteAdmin = db.prepare('SELECT id_usuario FROM usuarios WHERE correo = ?').get(adminCorreo);
+const yaExisteAdmin = await db
+  .prepare('SELECT id_usuario FROM usuarios WHERE correo = ?')
+  .get([adminCorreo]);
 
 if (!yaExisteAdmin) {
-  db.prepare(
-    `INSERT INTO usuarios (nombre, correo, password_hash, telefono, rol)
-     VALUES (?, ?, ?, ?, 'Administrador')`
-  ).run(adminNombre, adminCorreo, hashPassword(adminPassword), '5550000000');
+  await db
+    .prepare(
+      `INSERT INTO usuarios (nombre, correo, password_hash, telefono, rol)
+       VALUES (?, ?, ?, ?, 'Administrador')`
+    )
+    .run([adminNombre, adminCorreo, hashPassword(adminPassword), '5550000000']);
   console.log(`Usuario administrador creado -> correo: ${adminCorreo}  password: ${adminPassword}`);
 } else {
   console.log('El usuario administrador ya existe, no se duplica.');
 }
 
-const totalProductos = db.prepare('SELECT COUNT(*) AS n FROM productos').get().n;
+const { n: totalProductos } = await db
+  .prepare('SELECT COUNT(*) AS n FROM productos')
+  .get();
 
 if (totalProductos === 0) {
-  const insertar = db.prepare(
-    `INSERT INTO productos (nombre, categoria, precio, stock, umbral_stock, descripcion, fecha_caducidad)
-     VALUES (@nombre, @categoria, @precio, @stock, @umbral_stock, @descripcion, @fecha_caducidad)`
-  );
   const productos = [
     { nombre: 'Rosa roja', categoria: 'Plantas', precio: 85, stock: 40, umbral_stock: 15, descripcion: 'Rosal en maceta de vivero.', fecha_caducidad: null },
     { nombre: 'Suculenta Echeveria', categoria: 'Plantas', precio: 60, stock: 8, umbral_stock: 15, descripcion: 'Suculenta de bajo mantenimiento.', fecha_caducidad: null },
@@ -38,7 +40,16 @@ if (totalProductos === 0) {
     { nombre: 'Regadera 2L', categoria: 'Herramientas', precio: 180, stock: 18, umbral_stock: 5, descripcion: 'Regadera plástica con alcachofa removible.', fecha_caducidad: null },
     { nombre: 'Tijeras de podar', categoria: 'Herramientas', precio: 210, stock: 4, umbral_stock: 8, descripcion: 'Tijeras de acero inoxidable.', fecha_caducidad: null }
   ];
-  transaccion(() => productos.forEach((p) => insertar.run(p)));
+
+  await transaccion(async (tx) => {
+    const insertar = tx.prepare(
+      `INSERT INTO productos (nombre, categoria, precio, stock, umbral_stock, descripcion, fecha_caducidad)
+       VALUES (:nombre, :categoria, :precio, :stock, :umbral_stock, :descripcion, :fecha_caducidad)`
+    );
+    for (const p of productos) {
+      await insertar.run(p);
+    }
+  });
   console.log(`Se insertaron ${productos.length} productos de ejemplo.`);
 } else {
   console.log('Ya existen productos, no se duplica el catálogo.');
