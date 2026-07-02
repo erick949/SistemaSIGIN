@@ -1,4 +1,65 @@
+# ==========================
+# Dependencias
+# ==========================
 client/node_modules/
-client/.env
-client/dist/
+server/node_modules/
+
+# Si el .gitignore está dentro de client o server usa simplemente:
+# node_modules/
+
+# ==========================
+# Variables de entorno
+# ==========================
+.env
+.env.*
+!.env.example
+
+# ==========================
+# Logs
+# ==========================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ==========================
+# Archivos generados
+# ==========================
+dist/
+build/
+coverage/
+
+# ==========================
+# Caché
+# ==========================
+.cache/
+.vite/
+.parcel-cache/
+.eslintcache
+
+# ==========================
+# Archivos del sistema
+# ==========================
+.DS_Store
+Thumbs.db
+
+# ==========================
+# Configuración del editor
+# ==========================
 .vscode/
+.idea/
+
+# ==========================
+# Base de datos SQLite
+# ==========================
+server/data/*.db
+server/data/*.db-shm
+server/data/*.db-wal
+
+# ==========================
+# Archivos temporales
+# ==========================
+*.tmp
+*.temp
